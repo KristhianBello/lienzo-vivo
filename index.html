@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <header class="top">
@@ -54,6 +54,11 @@
       </div>
 
       <div>
+        <span class="label mono">pintando ahora · <b id="whoCount">0</b></span>
+        <ul class="who" id="who"></ul>
+      </div>
+
+      <div>
         <span class="label mono">actividad</span>
         <ol class="feed mono" id="feed"></ol>
       </div>
@@ -73,14 +78,15 @@
       <span class="logo big" aria-hidden="true"></span>
       <h2>Entra al <em>Lienzo Vivo</em></h2>
       <p>Tu nombre aparecerá junto a tu cursor y en cada píxel que pintes.</p>
-      <input id="gateName" maxlength="20" placeholder="¿Cómo te llamas?" autocomplete="nickname" required />
-      <button type="submit" class="cta">Entrar a pintar →</button>
+      <input id="gateName" maxlength="20" placeholder="¿Cómo te llamas?" autocomplete="nickname" required aria-describedby="gateError" />
+      <span class="gate-error mono" id="gateError" role="alert"></span>
+      <button type="submit" class="cta" id="gateBtn" disabled>Entrar a pintar →</button>
       <span class="mono hint"><span class="dot live"></span> <b id="gateOnline">…</b> personas pintando ahora</span>
     </form>
   </div>
 
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

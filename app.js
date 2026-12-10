@@ -30,14 +30,36 @@ function renderMe() {
 }
 function openGate() {
   gateName.value = myName;
+  gateBtn.disabled = !validateName(myName)[0];
+  gateError.textContent = "";
   gate.hidden = false;
   document.body.classList.add("gated");
   setTimeout(() => gateName.focus(), 50);
 }
+function validateName(raw) {
+  const n = raw.replace(/\s+/g, " ").trim();
+  if (n.length < 2) return [null, "Escribe al menos 2 caracteres"];
+  if (n.length > 20) return [null, "Máximo 20 caracteres"];
+  if (n.toLowerCase() === "anon") return [null, "Elige un nombre de verdad 🙂"];
+  return [n, ""];
+}
+const gateBtn = $("gateBtn"), gateError = $("gateError");
+gateName.addEventListener("input", () => {
+  const [ok] = validateName(gateName.value);
+  gateBtn.disabled = !ok;
+  gateError.textContent = "";
+  gateName.classList.remove("invalid");
+});
 $("gateForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const n = gateName.value.trim().slice(0, 20);
-  if (!n) { gateName.focus(); return; }
+  const [n, err] = validateName(gateName.value);
+  if (!n) {
+    gateError.textContent = err;
+    gateName.classList.remove("invalid"); void gateName.offsetWidth;
+    gateName.classList.add("invalid");
+    gateName.focus();
+    return;
+  }
   myName = n;
   localStorage.setItem("lv_name", n);
   renderMe();
@@ -47,6 +69,7 @@ $("gateForm").addEventListener("submit", (e) => {
   if (typeof channel !== "undefined") channel.track({ at: Date.now(), name: n });
 });
 $("changeName").addEventListener("click", openGate);
+if (myName && !validateName(myName)[0]) { myName = ""; localStorage.removeItem("lv_name"); }
 renderMe();
 if (!myName && !new URLSearchParams(location.search).has("tv")) openGate();
 
@@ -181,6 +204,7 @@ canvas.addEventListener("click", async (e) => {
     if (prev) applyPixel({ x: c.x, y: c.y, ...prev }, false);
     else { grid.delete(`${c.x},${c.y}`); drawPixel(c.x, c.y, "#f4f1ea"); }
     if (data?.wait_ms) { readyAt = Date.now() + data.wait_ms; tickCooldown(); }
+    if (data?.error === "nombre") { toast("Necesitas un nombre para pintar"); openGate(); return; }
     toast(data?.error === "espera" ? "Demasiado rápido 😅" : "No se pudo pintar");
   }
 });
@@ -251,6 +275,36 @@ canvas.addEventListener("pointermove", sendCursor);
 canvas.addEventListener("pointerleave", () =>
   channel.send({ type: "broadcast", event: "cursor-leave", payload: { id: clientId } }));
 
+// ---------- quién está pintando (Presence) ----------
+const whoEl = $("who");
+const lastPaintBy = new Map(); // nombre -> {color, at}
+function renderWho(state = channel.presenceState()) {
+  const names = new Map();
+  for (const [id, metas] of Object.entries(state)) {
+    const n = metas[0]?.name;
+    if (n) names.set(id, n);
+  }
+  $("whoCount").textContent = names.size;
+  const list = [...names.entries()].sort((a, b) =>
+    (lastPaintBy.get(b[1])?.at || 0) - (lastPaintBy.get(a[1])?.at || 0));
+  whoEl.replaceChildren(...list.map(([id, n]) => {
+    const li = document.createElement("li");
+    const recent = lastPaintBy.get(n);
+    if (recent && Date.now() - recent.at < 5000) li.classList.add("active");
+    if (id === clientId) li.classList.add("me-chip");
+    li.style.setProperty("--c", recent?.color || "#9aa0a6");
+    li.innerHTML = "<i></i><span></span>";
+    li.querySelector("span").textContent = id === clientId ? `${n} (tú)` : n;
+    return li;
+  }));
+  if (!list.length) whoEl.innerHTML = `<li class="empty">Nadie ha entrado aún</li>`;
+}
+function markPainter(name, color) {
+  lastPaintBy.set(name, { color, at: Date.now() });
+  renderWho();
+}
+setInterval(() => renderWho(), 2000);
+
 // ---------- realtime ----------
 const channel = supabase.channel("lienzo", { config: { presence: { key: clientId } } });
 channel
@@ -260,6 +314,7 @@ channel
     const same = cur && cur.color === p.color && cur.painter === p.painter;
     if (!same) applyPixel(p, true);
     addFeed(p);
+    markPainter(p.painter, p.color);
   })
   .on("postgres_changes", { event: "UPDATE", schema: "public", table: "stats" }, ({ new: s }) => {
     if (s) setPlacements(s.placements);
@@ -271,6 +326,7 @@ channel
     $("online").textContent = Object.keys(state).length;
     $("gateOnline").textContent = Object.keys(state).length;
     for (const id of peers.keys()) if (!state[id]) removePeer(id);
+    renderWho(state);
   })
   .subscribe(async (status) => {
     if (status === "SUBSCRIBED") await channel.track({ at: Date.now(), name: myName });
