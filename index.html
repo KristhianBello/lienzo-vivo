@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Lienzo Vivo — pinta un píxel con toda la sala</title>
   <meta name="description" content="Un lienzo de 64×64 compartido en tiempo real. Escanea el QR, elige un color y pinta un píxel cada 3 segundos junto a todo el público. Hecho con Supabase Realtime." />
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=7" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=8" />
   <meta name="theme-color" content="#0b0b0f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <header class="top">
@@ -29,6 +29,7 @@
     <section class="board-wrap">
       <div class="board" id="board">
         <canvas id="canvas" width="64" height="64" aria-label="Lienzo compartido 64 por 64"></canvas>
+        <canvas id="guide" class="guide" width="512" height="512" aria-hidden="true"></canvas>
         <div id="cursor" class="cursor"></div>
         <button id="bigBtn" class="big-btn mono" title="Ver el lienzo en grande (F)">⤢ Ver en grande</button>
       </div>
@@ -53,6 +54,31 @@
       <div>
         <span class="label mono">color</span>
         <div class="palette" id="palette"></div>
+      </div>
+
+      <div class="tpl">
+        <span class="label mono">plantilla para calcar</span>
+        <div class="tpl-list" id="tplList"></div>
+        <div class="tpl-upload">
+          <label class="ghost small upload-btn">
+            ⬆ Subir imagen
+            <input type="file" id="tplFile" accept="image/*" hidden />
+          </label>
+          <select id="tplSize" class="mono" title="Tamaño en píxeles">
+            <option value="16">16 px</option>
+            <option value="24" selected>24 px</option>
+            <option value="32">32 px</option>
+          </select>
+        </div>
+        <div class="tpl-controls" id="tplControls" hidden>
+          <div class="tpl-progress"><i id="tplBar"></i></div>
+          <span class="mono tpl-status" id="tplStatus">0 / 0</span>
+          <div class="tpl-buttons">
+            <button class="ghost small" id="tplMove">✥ Mover</button>
+            <label class="ghost small toggle"><input type="checkbox" id="tplAuto" checked /> color automático</label>
+            <button class="ghost small" id="tplClear">✕ Quitar</button>
+          </div>
+        </div>
       </div>
 
       <div class="cooldown" id="cooldown">
@@ -94,6 +120,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>

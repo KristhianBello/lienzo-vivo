@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import QRCode from "https://esm.sh/qrcode@1.5.4";
+import { TEMPLATES, imageToTemplate, drawThumb, createGuide } from "./templates.js?v=8";
 
 const SUPABASE_URL = "https://nnbpbsiuhldvsricclax.supabase.co";
 const SUPABASE_KEY = "sb_publishable_eVDMoqywEWnvtSTn13SHkg_LeREQUsV";
@@ -94,10 +95,12 @@ function flash(x, y, color) {
   el.addEventListener("animationend", () => el.remove());
 }
 
+let tpl = null; // guía de plantilla (se crea más abajo)
 function applyPixel(p, animate) {
   grid.set(`${p.x},${p.y}`, { color: p.color, painter: p.painter });
   drawPixel(p.x, p.y, p.color);
   if (animate) flash(p.x, p.y, p.color);
+  tpl?.render();
 }
 
 async function loadBoard() {
@@ -181,25 +184,34 @@ canvas.addEventListener("pointermove", (e) => {
   if (!c) return;
   cursor.style.left = `${(c.x / SIZE) * 100}%`;
   cursor.style.top = `${(c.y / SIZE) * 100}%`;
-  cursor.style.background = currentColor;
+  tpl?.handleMove(c);
+  const guideColor = tpl && !tpl.moving && $("tplAuto").checked ? tpl.colorAt(c.x, c.y) : null;
+  cursor.style.background = guideColor || currentColor;
   const info = grid.get(`${c.x},${c.y}`);
-  $("hoverInfo").textContent = `(${c.x}, ${c.y})` + (info ? ` · pintado por ${info.painter}` : " · vacío");
+  $("hoverInfo").textContent = tpl?.moving
+    ? "Haz clic para colocar la plantilla"
+    : `(${c.x}, ${c.y})` + (info ? ` · pintado por ${info.painter}` : " · vacío");
 });
 
 canvas.addEventListener("click", async (e) => {
   const c = cellFromEvent(e);
   if (!c) return;
+  if (tpl?.handleClick(c)) { toast("Plantilla colocada · ¡a calcar!"); return; }
   if (!myName) { openGate(); return; }
   if (Date.now() < readyAt) { toast("Espera a que se recargue tu pincel"); return; }
 
+  const guideColor = tpl && $("tplAuto").checked ? tpl.colorAt(c.x, c.y) : null;
+  if (guideColor && guideColor !== currentColor) selectColor(guideColor);
+  const color = guideColor || currentColor;
+
   const prev = grid.get(`${c.x},${c.y}`);
   const name = nameInput.value.trim() || "anon";
-  applyPixel({ x: c.x, y: c.y, color: currentColor, painter: name }, true); // optimista
+  applyPixel({ x: c.x, y: c.y, color, painter: name }, true); // optimista
   readyAt = Date.now() + COOLDOWN_MS;
   tickCooldown();
 
   const { data, error } = await supabase.rpc("paint_pixel", {
-    p_x: c.x, p_y: c.y, p_color: currentColor, p_client: clientId, p_name: name,
+    p_x: c.x, p_y: c.y, p_color: color, p_client: clientId, p_name: name,
   });
   if (error || !data?.ok) {
     if (prev) applyPixel({ x: c.x, y: c.y, ...prev }, false);
@@ -352,6 +364,69 @@ function setTv(on) {
 }
 if (new URLSearchParams(location.search).has("tv")) setTv(true);
 tvBtn.addEventListener("click", () => setTv(!document.body.classList.contains("tv")));
+
+// ---------- plantillas para calcar ----------
+tpl = createGuide({
+  guide: $("guide"), grid, size: SIZE, emptyColor: "#f4f1ea",
+  onProgress(done, total, moving) {
+    $("tplControls").hidden = total === 0 && !tpl?.active;
+    $("tplStatus").textContent = moving
+      ? "Mueve el ratón y haz clic en el lienzo para colocarla"
+      : total && done === total ? `¡Completada! ${done} / ${total} 🎉` : `${done} / ${total} píxeles calcados`;
+    $("tplBar").style.transform = `scaleX(${total ? done / total : 0})`;
+    $("tplMove").classList.toggle("on", moving);
+  },
+});
+const tplList = $("tplList");
+function selectTemplate(t, btn) {
+  [...tplList.children].forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  tpl.set(t);
+  $("tplControls").hidden = false;
+  if (t) toast(`Plantilla «${t.name}»: haz clic en el lienzo para colocarla`);
+}
+function addTemplateButton(t, prepend = false) {
+  const b = document.createElement("button");
+  b.className = "tpl-item";
+  b.title = t.name;
+  b.setAttribute("aria-pressed", "false");
+  b.append(drawThumb(t));
+  const label = document.createElement("span");
+  label.textContent = t.name;
+  b.append(label);
+  b.addEventListener("click", () => selectTemplate(t, b));
+  prepend ? tplList.prepend(b) : tplList.append(b);
+  return b;
+}
+TEMPLATES.forEach((t) => addTemplateButton(t));
+
+$("tplMove").addEventListener("click", () => tpl.startMove());
+$("tplClear").addEventListener("click", () => {
+  [...tplList.children].forEach((b) => b.setAttribute("aria-pressed", "false"));
+  tpl.set(null);
+  $("tplControls").hidden = true;
+});
+$("tplFile").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { toast("Elige un archivo de imagen"); return; }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const t = imageToTemplate(img, parseInt($("tplSize").value, 10), PALETTE);
+    if (!t.cells.some(Boolean)) { toast("La imagen quedó vacía; prueba otra"); return; }
+    tplList.querySelector(".tpl-item.custom")?.remove();
+    const b = addTemplateButton(t, true);
+    b.classList.add("custom");
+    selectTemplate(t, b);
+  } catch {
+    toast("No se pudo leer la imagen");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
 
 // ---------- lienzo en grande ----------
 const bigBtn = $("bigBtn");

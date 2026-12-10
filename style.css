@@ -37,7 +37,7 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 28px; height: 28px; image-rendering: pixelated;
-  background: url("icon.svg?v=7") center / contain no-repeat;
+  background: url("icon.svg?v=8") center / contain no-repeat;
   border-radius: 6px;
   box-shadow: 0 0 0 1px var(--line), 0 0 18px -4px rgba(62, 207, 142, .55);
   animation: wobble 4s ease-in-out infinite;
@@ -322,3 +322,54 @@ body.tv .board { width: min(100%, calc(100dvh - 120px)); }
   #tvBtn { margin-left: auto; }
   .qr-card { display: none; }
 }
+
+/* ---------- plantillas para calcar ---------- */
+.guide {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; image-rendering: pixelated; z-index: 1;
+}
+.tpl-list {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+}
+.tpl-item {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 2px 5px; border-radius: 10px; cursor: pointer;
+  background: var(--paper); border: 1px solid transparent;
+  transition: transform .12s cubic-bezier(.3,1.6,.5,1), box-shadow .15s;
+}
+.tpl-item canvas {
+  width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated;
+}
+.tpl-item span {
+  font: 600 9px var(--font-mono); color: #55525e;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tpl-item:hover { transform: translateY(-2px); }
+.tpl-item[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink-2), 0 0 0 4px var(--accent); }
+.tpl-item.custom { background: #e8f8f0; }
+
+.tpl-upload { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.upload-btn { flex: 1; text-align: center; display: inline-block; }
+.tpl-upload select {
+  background: var(--ink); color: var(--paper); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 10px; font-size: 11px; cursor: pointer;
+}
+
+.tpl-controls {
+  margin-top: 12px; padding: 12px; border-radius: 12px;
+  background: var(--ink); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.tpl-controls[hidden] { display: none; }
+.tpl-progress { height: 6px; border-radius: 999px; background: var(--ink-3); overflow: hidden; }
+.tpl-progress i {
+  display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #2ec4ff);
+  transform-origin: left; transform: scaleX(0); transition: transform .3s ease-out;
+}
+.tpl-status { font-size: 11px; color: var(--muted); }
+.tpl-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-buttons .on { background: var(--hot); color: var(--ink); border-color: transparent; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.toggle input { accent-color: var(--accent); margin: 0; }
+
+body.tv .tpl { display: none; }
