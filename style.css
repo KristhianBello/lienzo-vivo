@@ -37,13 +37,9 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 28px; height: 28px; image-rendering: pixelated;
-  background:
-    linear-gradient(var(--accent) 0 0) 0 0 / 50% 50% no-repeat,
-    linear-gradient(var(--hot) 0 0) 100% 100% / 50% 50% no-repeat,
-    linear-gradient(#ffe14d 0 0) 100% 0 / 25% 25% no-repeat,
-    var(--ink-3);
+  background: url("icon.svg?v=5") center / contain no-repeat;
   border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 1px var(--line), 0 0 18px -4px rgba(62, 207, 142, .55);
   animation: wobble 4s ease-in-out infinite;
 }
 @keyframes wobble { 50% { transform: rotate(-8deg) scale(1.05); } }

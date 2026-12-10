@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <rect width="16" height="16" rx="3" fill="#0b0b0f"/>
+  <!-- cuerpo de la base de datos -->
+  <rect x="3" y="5" width="10" height="7" fill="#3ecf8e"/>
+  <rect x="4" y="12" width="8" height="1" fill="#3ecf8e"/>
+  <rect x="5" y="13" width="6" height="1" fill="#1f9d6b"/>
+  <rect x="3" y="8" width="10" height="1" fill="#1f9d6b"/>
+  <rect x="3" y="11" width="10" height="1" fill="#1f9d6b"/>
+  <rect x="11" y="6" width="1" height="1" fill="#0b0b0f" opacity=".35"/>
+  <rect x="11" y="9" width="1" height="1" fill="#0b0b0f" opacity=".35"/>
+  <!-- tapa: el lienzo -->
+  <rect x="5" y="2" width="6" height="1" fill="#f4f1ea"/>
+  <rect x="4" y="3" width="8" height="1" fill="#f4f1ea"/>
+  <rect x="3" y="4" width="10" height="1" fill="#f4f1ea"/>
+  <!-- píxeles pintados sobre la tapa -->
+  <rect x="5" y="3" width="1" height="1" fill="#ff4d2e"/>
+  <rect x="7" y="2" width="1" height="1" fill="#ffe14d"/>
+  <rect x="9" y="4" width="1" height="1" fill="#2ec4ff"/>
+  <rect x="10" y="3" width="1" height="1" fill="#8b5cf6"/>
+  <rect x="4" y="4" width="1" height="1" fill="#ff5fa2"/>
+</svg>
