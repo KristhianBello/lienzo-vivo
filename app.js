@@ -19,9 +19,36 @@ const cursor = $("cursor");
 // ---------- identidad local ----------
 let clientId = localStorage.getItem("lv_client");
 if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem("lv_client", clientId); }
-const nameInput = $("name");
-nameInput.value = localStorage.getItem("lv_name") || "";
-nameInput.addEventListener("input", () => localStorage.setItem("lv_name", nameInput.value.trim()));
+// ---------- entrada con nombre ----------
+let myName = localStorage.getItem("lv_name") || "";
+const gate = $("gate"), gateName = $("gateName");
+const nameInput = { get value() { return myName; } };
+
+function renderMe() {
+  $("meName").textContent = myName || "—";
+  $("meAvatar").textContent = (myName[0] || "?").toUpperCase();
+}
+function openGate() {
+  gateName.value = myName;
+  gate.hidden = false;
+  document.body.classList.add("gated");
+  setTimeout(() => gateName.focus(), 50);
+}
+$("gateForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const n = gateName.value.trim().slice(0, 20);
+  if (!n) { gateName.focus(); return; }
+  myName = n;
+  localStorage.setItem("lv_name", n);
+  renderMe();
+  gate.hidden = true;
+  document.body.classList.remove("gated");
+  toast(`¡Hola, ${n}! Toca el lienzo para pintar`);
+  if (typeof channel !== "undefined") channel.track({ at: Date.now(), name: n });
+});
+$("changeName").addEventListener("click", openGate);
+renderMe();
+if (!myName && !new URLSearchParams(location.search).has("tv")) openGate();
 
 // ---------- estado del lienzo ----------
 const grid = new Map(); // "x,y" -> {color, painter}
@@ -94,7 +121,7 @@ function selectColor(c) {
   [...paletteEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(PALETTE[i] === c)));
 }
 window.addEventListener("keydown", (e) => {
-  if (e.target === nameInput) return;
+  if (e.target.tagName === "INPUT") return;
   const n = parseInt(e.key, 10);
   if (!Number.isNaN(n)) selectColor(PALETTE[(n + 9) % 10]);
 });
@@ -138,6 +165,7 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("click", async (e) => {
   const c = cellFromEvent(e);
   if (!c) return;
+  if (!myName) { openGate(); return; }
   if (Date.now() < readyAt) { toast("Espera a que se recargue tu pincel"); return; }
 
   const prev = grid.get(`${c.x},${c.y}`);
@@ -241,10 +269,11 @@ channel
   .on("presence", { event: "sync" }, () => {
     const state = channel.presenceState();
     $("online").textContent = Object.keys(state).length;
+    $("gateOnline").textContent = Object.keys(state).length;
     for (const id of peers.keys()) if (!state[id]) removePeer(id);
   })
   .subscribe(async (status) => {
-    if (status === "SUBSCRIBED") await channel.track({ at: Date.now() });
+    if (status === "SUBSCRIBED") await channel.track({ at: Date.now(), name: myName });
   });
 
 // ---------- QR / proyector ----------

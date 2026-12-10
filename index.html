@@ -34,10 +34,14 @@
     </section>
 
     <aside class="panel">
-      <label class="field">
-        <span class="label mono">tu nombre</span>
-        <input id="name" maxlength="20" placeholder="anon" autocomplete="off" />
-      </label>
+      <div class="me">
+        <span class="avatar" id="meAvatar"></span>
+        <div>
+          <span class="label mono">pintas como</span>
+          <b id="meName">—</b>
+        </div>
+        <button id="changeName" class="ghost small">cambiar</button>
+      </div>
 
       <div>
         <span class="label mono">color</span>
@@ -63,6 +67,17 @@
       </div>
     </aside>
   </main>
+
+  <div id="gate" class="gate" hidden>
+    <form id="gateForm" class="gate-card">
+      <span class="logo big" aria-hidden="true"></span>
+      <h2>Entra al <em>Lienzo Vivo</em></h2>
+      <p>Tu nombre aparecerá junto a tu cursor y en cada píxel que pintes.</p>
+      <input id="gateName" maxlength="20" placeholder="¿Cómo te llamas?" autocomplete="nickname" required />
+      <button type="submit" class="cta">Entrar a pintar →</button>
+      <span class="mono hint"><span class="dot live"></span> <b id="gateOnline">…</b> personas pintando ahora</span>
+    </form>
+  </div>
 
   <div id="toast" class="toast"></div>
 
