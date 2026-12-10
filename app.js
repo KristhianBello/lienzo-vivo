@@ -1,0 +1,216 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import QRCode from "https://esm.sh/qrcode@1.5.4";
+
+const SUPABASE_URL = "https://nnbpbsiuhldvsricclax.supabase.co";
+const SUPABASE_KEY = "sb_publishable_eVDMoqywEWnvtSTn13SHkg_LeREQUsV";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const SIZE = 64;
+const COOLDOWN_MS = 3000;
+const PALETTE = ["#0b0b0f","#f4f1ea","#ff4d2e","#ffb020","#ffe14d","#3ecf8e","#1f9d6b","#2ec4ff",
+                 "#3a5bff","#8b5cf6","#ff5fa2","#7a4a2a","#9aa0a6","#1e293b","#fca5a5","#a7f3d0"];
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+const board = $("board");
+const cursor = $("cursor");
+
+// ---------- identidad local ----------
+let clientId = localStorage.getItem("lv_client");
+if (!clientId) { clientId = crypto.randomUUID(); localStorage.setItem("lv_client", clientId); }
+const nameInput = $("name");
+nameInput.value = localStorage.getItem("lv_name") || "";
+nameInput.addEventListener("input", () => localStorage.setItem("lv_name", nameInput.value.trim()));
+
+// ---------- estado del lienzo ----------
+const grid = new Map(); // "x,y" -> {color, painter}
+ctx.fillStyle = "#f4f1ea";
+ctx.fillRect(0, 0, SIZE, SIZE);
+
+function drawPixel(x, y, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 1, 1);
+}
+
+function flash(x, y, color) {
+  const el = document.createElement("div");
+  el.className = "flash";
+  el.style.left = `${(x / SIZE) * 100}%`;
+  el.style.top = `${(y / SIZE) * 100}%`;
+  el.style.background = color;
+  el.style.color = color;
+  board.appendChild(el);
+  el.addEventListener("animationend", () => el.remove());
+}
+
+function applyPixel(p, animate) {
+  grid.set(`${p.x},${p.y}`, { color: p.color, painter: p.painter });
+  drawPixel(p.x, p.y, p.color);
+  if (animate) flash(p.x, p.y, p.color);
+}
+
+async function loadBoard() {
+  for (let from = 0; from < SIZE * SIZE; from += 1000) {
+    const { data, error } = await supabase
+      .from("pixels").select("x,y,color,painter")
+      .range(from, from + 999);
+    if (error) { toast("Error cargando el lienzo"); console.error(error); return; }
+    data.forEach((p) => applyPixel(p, false));
+    if (data.length < 1000) break;
+  }
+  const { data: s } = await supabase.from("stats").select("placements").single();
+  if (s) setPlacements(s.placements);
+}
+
+// ---------- contador animado ----------
+let shownPlacements = 0;
+function setPlacements(n) {
+  const start = shownPlacements, delta = n - start, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 400);
+    shownPlacements = Math.round(start + delta * k);
+    $("placements").textContent = shownPlacements.toLocaleString("es");
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- paleta ----------
+let currentColor = localStorage.getItem("lv_color") || PALETTE[5];
+const paletteEl = $("palette");
+PALETTE.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.className = "swatch";
+  b.style.background = c;
+  b.title = `${c} (tecla ${(i + 1) % 10})`;
+  b.setAttribute("aria-pressed", String(c === currentColor));
+  b.addEventListener("click", () => selectColor(c));
+  paletteEl.appendChild(b);
+});
+function selectColor(c) {
+  currentColor = c;
+  localStorage.setItem("lv_color", c);
+  [...paletteEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(PALETTE[i] === c)));
+}
+window.addEventListener("keydown", (e) => {
+  if (e.target === nameInput) return;
+  const n = parseInt(e.key, 10);
+  if (!Number.isNaN(n)) selectColor(PALETTE[(n + 9) % 10]);
+});
+
+// ---------- cooldown ----------
+let readyAt = 0;
+const cdEl = $("cooldown"), bar = $("bar"), cdText = $("cdText");
+function tickCooldown() {
+  const left = readyAt - Date.now();
+  if (left > 0) {
+    cdEl.classList.add("waiting");
+    bar.style.transform = `scaleX(${1 - left / COOLDOWN_MS})`;
+    cdText.textContent = `Recargando… ${(left / 1000).toFixed(1)}s`;
+    requestAnimationFrame(tickCooldown);
+  } else {
+    cdEl.classList.remove("waiting");
+    bar.style.transform = "scaleX(1)";
+    cdText.textContent = "¡Listo para pintar!";
+  }
+}
+
+// ---------- interacción ----------
+function cellFromEvent(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor(((e.clientX - r.left) / r.width) * SIZE);
+  const y = Math.floor(((e.clientY - r.top) / r.height) * SIZE);
+  if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return null;
+  return { x, y };
+}
+
+canvas.addEventListener("pointermove", (e) => {
+  const c = cellFromEvent(e);
+  if (!c) return;
+  cursor.style.left = `${(c.x / SIZE) * 100}%`;
+  cursor.style.top = `${(c.y / SIZE) * 100}%`;
+  cursor.style.background = currentColor;
+  const info = grid.get(`${c.x},${c.y}`);
+  $("hoverInfo").textContent = `(${c.x}, ${c.y})` + (info ? ` · pintado por ${info.painter}` : " · vacío");
+});
+
+canvas.addEventListener("click", async (e) => {
+  const c = cellFromEvent(e);
+  if (!c) return;
+  if (Date.now() < readyAt) { toast("Espera a que se recargue tu pincel"); return; }
+
+  const prev = grid.get(`${c.x},${c.y}`);
+  const name = nameInput.value.trim() || "anon";
+  applyPixel({ x: c.x, y: c.y, color: currentColor, painter: name }, true); // optimista
+  readyAt = Date.now() + COOLDOWN_MS;
+  tickCooldown();
+
+  const { data, error } = await supabase.rpc("paint_pixel", {
+    p_x: c.x, p_y: c.y, p_color: currentColor, p_client: clientId, p_name: name,
+  });
+  if (error || !data?.ok) {
+    if (prev) applyPixel({ x: c.x, y: c.y, ...prev }, false);
+    else { grid.delete(`${c.x},${c.y}`); drawPixel(c.x, c.y, "#f4f1ea"); }
+    if (data?.wait_ms) { readyAt = Date.now() + data.wait_ms; tickCooldown(); }
+    toast(data?.error === "espera" ? "Demasiado rápido 😅" : "No se pudo pintar");
+  }
+});
+
+// ---------- feed ----------
+const feed = $("feed");
+function addFeed(p) {
+  const li = document.createElement("li");
+  li.innerHTML = `<i></i><b></b><span></span>`;
+  li.querySelector("i").style.background = p.color;
+  li.querySelector("b").textContent = p.painter;
+  li.querySelector("span").textContent = `→ (${p.x}, ${p.y})`;
+  feed.prepend(li);
+  while (feed.children.length > 12) feed.lastChild.remove();
+}
+
+// ---------- realtime ----------
+const channel = supabase.channel("lienzo", { config: { presence: { key: clientId } } });
+channel
+  .on("postgres_changes", { event: "*", schema: "public", table: "pixels" }, ({ new: p }) => {
+    if (!p) return;
+    const cur = grid.get(`${p.x},${p.y}`);
+    const same = cur && cur.color === p.color && cur.painter === p.painter;
+    if (!same) applyPixel(p, true);
+    addFeed(p);
+  })
+  .on("postgres_changes", { event: "UPDATE", schema: "public", table: "stats" }, ({ new: s }) => {
+    if (s) setPlacements(s.placements);
+  })
+  .on("presence", { event: "sync" }, () => {
+    $("online").textContent = Object.keys(channel.presenceState()).length;
+  })
+  .subscribe(async (status) => {
+    if (status === "SUBSCRIBED") await channel.track({ at: Date.now() });
+  });
+
+// ---------- QR / proyector ----------
+const shareUrl = location.origin + location.pathname;
+$("url").textContent = shareUrl.replace(/^https?:\/\//, "");
+QRCode.toDataURL(shareUrl, { margin: 0, width: 512, color: { dark: "#0b0b0f", light: "#f4f1ea" } })
+  .then((src) => ($("qr").src = src));
+
+const tvBtn = $("tvBtn");
+function setTv(on) {
+  document.body.classList.toggle("tv", on);
+  tvBtn.textContent = on ? "✎ Pintar" : "⛶ Proyector";
+}
+if (new URLSearchParams(location.search).has("tv")) setTv(true);
+tvBtn.addEventListener("click", () => setTv(!document.body.classList.contains("tv")));
+
+// ---------- toast ----------
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+loadBoard();

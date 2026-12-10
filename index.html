@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Lienzo Vivo — pinta un píxel con toda la sala</title>
+  <meta name="description" content="Un lienzo de 64×64 compartido en tiempo real. Escanea el QR, elige un color y pinta un píxel cada 3 segundos junto a todo el público. Hecho con Supabase Realtime." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect width='4' height='4' fill='%230b0b0f'/><rect x='0' y='0' width='2' height='2' fill='%233ecf8e'/><rect x='2' y='2' width='2' height='2' fill='%23ff4d2e'/><rect x='2' y='0' width='1' height='1' fill='%23ffe14d'/><rect x='1' y='3' width='1' height='1' fill='%232ec4ff'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>Lienzo<em>Vivo</em></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="dot live"></span><b id="online">1</b><span>en vivo</span></div>
+      <div class="stat"><b id="placements">0</b><span>píxeles pintados</span></div>
+    </div>
+    <button id="tvBtn" class="ghost" title="Modo proyector">⛶ Proyector</button>
+  </header>
+
+  <main class="stage">
+    <section class="board-wrap">
+      <div class="board" id="board">
+        <canvas id="canvas" width="64" height="64" aria-label="Lienzo compartido 64 por 64"></canvas>
+        <div id="cursor" class="cursor"></div>
+      </div>
+      <div class="hover-info mono" id="hoverInfo">Toca una casilla para pintar</div>
+    </section>
+
+    <aside class="panel">
+      <label class="field">
+        <span class="label mono">tu nombre</span>
+        <input id="name" maxlength="20" placeholder="anon" autocomplete="off" />
+      </label>
+
+      <div>
+        <span class="label mono">color</span>
+        <div class="palette" id="palette"></div>
+      </div>
+
+      <div class="cooldown" id="cooldown">
+        <div class="bar"><i id="bar"></i></div>
+        <span class="mono" id="cdText">¡Listo para pintar!</span>
+      </div>
+
+      <div>
+        <span class="label mono">actividad</span>
+        <ol class="feed mono" id="feed"></ol>
+      </div>
+
+      <div class="qr-card">
+        <img id="qr" alt="Código QR para unirse" />
+        <div>
+          <b>Únete desde el móvil</b>
+          <span class="mono" id="url"></span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
