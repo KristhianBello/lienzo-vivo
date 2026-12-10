@@ -121,6 +121,7 @@ function setPlacements(n) {
     const k = Math.min(1, (t - t0) / 400);
     shownPlacements = Math.round(start + delta * k);
     $("placements").textContent = shownPlacements.toLocaleString("es");
+    $("bigPlacements").textContent = shownPlacements.toLocaleString("es");
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -239,8 +240,13 @@ function showPeer({ id, x, y, color, name }) {
   peer.el.style.setProperty("--c", color);
   peer.el.querySelector("span").textContent = name;
   peer.el.classList.add("on");
+  peer.el.classList.remove("idle");
   clearTimeout(peer.timer);
-  peer.timer = setTimeout(() => peer.el.classList.remove("on"), 4000);
+  peer.timer = setTimeout(() => peer.el.classList.add("idle"), 4000);
+}
+function idlePeer(id) {
+  const peer = peers.get(id);
+  if (peer) { clearTimeout(peer.timer); peer.el.classList.add("idle"); }
 }
 function removePeer(id) {
   const peer = peers.get(id);
@@ -320,10 +326,11 @@ channel
     if (s) setPlacements(s.placements);
   })
   .on("broadcast", { event: "cursor" }, ({ payload }) => showPeer(payload))
-  .on("broadcast", { event: "cursor-leave" }, ({ payload }) => removePeer(payload.id))
+  .on("broadcast", { event: "cursor-leave" }, ({ payload }) => idlePeer(payload.id))
   .on("presence", { event: "sync" }, () => {
     const state = channel.presenceState();
     $("online").textContent = Object.keys(state).length;
+    $("bigOnline").textContent = Object.keys(state).length;
     $("gateOnline").textContent = Object.keys(state).length;
     for (const id of peers.keys()) if (!state[id]) removePeer(id);
     renderWho(state);
@@ -345,6 +352,29 @@ function setTv(on) {
 }
 if (new URLSearchParams(location.search).has("tv")) setTv(true);
 tvBtn.addEventListener("click", () => setTv(!document.body.classList.contains("tv")));
+
+// ---------- lienzo en grande ----------
+const bigBtn = $("bigBtn");
+function setBig(on) {
+  document.body.classList.toggle("big", on);
+  bigBtn.textContent = on ? "✕ Salir" : "⤢ Ver en grande";
+  const fs = document.fullscreenElement;
+  if (on && !fs && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else if (!on && fs) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+bigBtn.addEventListener("click", (e) => { e.stopPropagation(); setBig(!document.body.classList.contains("big")); });
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && document.body.classList.contains("big")) setBig(false);
+});
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "Escape" && document.body.classList.contains("big")) setBig(false);
+  if (e.key.toLowerCase() === "f") setBig(!document.body.classList.contains("big"));
+});
+if (new URLSearchParams(location.search).has("big")) setBig(true);
 
 // ---------- toast ----------
 let toastTimer;

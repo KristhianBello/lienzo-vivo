@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Lienzo Vivo — pinta un píxel con toda la sala</title>
   <meta name="description" content="Un lienzo de 64×64 compartido en tiempo real. Escanea el QR, elige un color y pinta un píxel cada 3 segundos junto a todo el público. Hecho con Supabase Realtime." />
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=7" />
   <meta name="theme-color" content="#0b0b0f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <header class="top">
@@ -30,6 +30,12 @@
       <div class="board" id="board">
         <canvas id="canvas" width="64" height="64" aria-label="Lienzo compartido 64 por 64"></canvas>
         <div id="cursor" class="cursor"></div>
+        <button id="bigBtn" class="big-btn mono" title="Ver el lienzo en grande (F)">⤢ Ver en grande</button>
+      </div>
+      <div class="big-hud mono" id="bigHud">
+        <span><span class="dot live"></span> <b id="bigOnline">1</b> en vivo</span>
+        <span><b id="bigPlacements">0</b> píxeles</span>
+        <span class="big-hint">Esc para salir</span>
       </div>
       <div class="hover-info mono" id="hoverInfo">Toca una casilla para pintar</div>
     </section>
@@ -88,6 +94,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

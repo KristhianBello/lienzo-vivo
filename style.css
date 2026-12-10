@@ -37,7 +37,7 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
   width: 28px; height: 28px; image-rendering: pixelated;
-  background: url("icon.svg?v=6") center / contain no-repeat;
+  background: url("icon.svg?v=7") center / contain no-repeat;
   border-radius: 6px;
   box-shadow: 0 0 0 1px var(--line), 0 0 18px -4px rgba(62, 207, 142, .55);
   animation: wobble 4s ease-in-out infinite;
@@ -105,6 +105,48 @@ canvas {
   opacity: 0;
 }
 .peer.on { opacity: 1; }
+.peer.on.idle { opacity: .55; }
+.peer.idle span { filter: saturate(.6); }
+
+/* ---------- botón y modo en grande ---------- */
+.big-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 3;
+  background: rgba(11, 11, 15, .78); color: var(--paper);
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+  padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(6px);
+  opacity: .0; transform: translateY(-4px);
+  transition: opacity .15s, transform .15s, background .15s;
+}
+.board:hover .big-btn, .big-btn:focus-visible, body.big .big-btn { opacity: 1; transform: none; }
+.big-btn:hover { background: var(--accent); color: var(--ink); border-color: transparent; }
+@media (hover: none) { .big-btn { opacity: 1; transform: none; } }
+
+.big-hud { display: none; }
+body.big { overflow: hidden; }
+body.big .top, body.big .panel, body.big .hover-info { display: none; }
+body.big .stage { display: block; padding: 0; }
+body.big .board-wrap {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background:
+    radial-gradient(900px 600px at 50% 40%, rgba(62, 207, 142, .10), transparent 70%),
+    var(--ink);
+  animation: fadein .2s ease-out;
+}
+body.big .board {
+  width: min(calc(100vw - 32px), calc(100dvh - 80px));
+  border-radius: 18px;
+}
+body.big .peer svg { width: 26px; height: 26px; }
+body.big .peer span { font-size: 14px; padding: 3px 9px; margin-top: 18px; }
+body.big .big-hud {
+  display: flex; gap: 22px; align-items: center;
+  color: var(--muted); font-size: 13px;
+}
+body.big .big-hud b { color: var(--paper); font-size: 16px; }
+body.big .big-hud .dot { vertical-align: middle; }
+.big-hint { opacity: .6; }
 .peer svg { flex: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .peer svg path { fill: var(--c); stroke: #0b0b0f; stroke-width: 1.2; stroke-linejoin: round; }
 .peer span {
