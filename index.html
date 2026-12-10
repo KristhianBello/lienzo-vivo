@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Lienzo Vivo — pinta un píxel con toda la sala</title>
-  <meta name="description" content="Un lienzo de 64×64 compartido en tiempo real. Escanea el QR, elige un color y pinta un píxel cada 3 segundos junto a todo el público. Hecho con Supabase Realtime." />
+  <title>Lienzo Vivo â€” pinta un pÃ­xel con toda la sala</title>
+  <meta name="description" content="Un lienzo de 64Ã—64 compartido en tiempo real. Escanea el QR, elige un color y pinta un pÃ­xel cada 3 segundos junto a todo el pÃºblico. Hecho con Supabase Realtime." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect width='4' height='4' fill='%230b0b0f'/><rect x='0' y='0' width='2' height='2' fill='%233ecf8e'/><rect x='2' y='2' width='2' height='2' fill='%23ff4d2e'/><rect x='2' y='0' width='1' height='1' fill='%23ffe14d'/><rect x='1' y='3' width='1' height='1' fill='%232ec4ff'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="top">
@@ -19,9 +19,9 @@
     </div>
     <div class="stats">
       <div class="stat"><span class="dot live"></span><b id="online">1</b><span>en vivo</span></div>
-      <div class="stat"><b id="placements">0</b><span>píxeles pintados</span></div>
+      <div class="stat"><b id="placements">0</b><span>pÃ­xeles pintados</span></div>
     </div>
-    <button id="tvBtn" class="ghost" title="Modo proyector">⛶ Proyector</button>
+    <button id="tvBtn" class="ghost" title="Modo proyector">â›¶ Proyector</button>
   </header>
 
   <main class="stage">
@@ -38,7 +38,7 @@
         <span class="avatar" id="meAvatar"></span>
         <div>
           <span class="label mono">pintas como</span>
-          <b id="meName">—</b>
+          <b id="meName">â€”</b>
         </div>
         <button id="changeName" class="ghost small">cambiar</button>
       </div>
@@ -50,7 +50,7 @@
 
       <div class="cooldown" id="cooldown">
         <div class="bar"><i id="bar"></i></div>
-        <span class="mono" id="cdText">¡Listo para pintar!</span>
+        <span class="mono" id="cdText">Â¡Listo para pintar!</span>
       </div>
 
       <div>
@@ -59,9 +59,9 @@
       </div>
 
       <div class="qr-card">
-        <img id="qr" alt="Código QR para unirse" />
+        <img id="qr" alt="CÃ³digo QR para unirse" />
         <div>
-          <b>Únete desde el móvil</b>
+          <b>Ãšnete desde el mÃ³vil</b>
           <span class="mono" id="url"></span>
         </div>
       </div>
@@ -72,15 +72,15 @@
     <form id="gateForm" class="gate-card">
       <span class="logo big" aria-hidden="true"></span>
       <h2>Entra al <em>Lienzo Vivo</em></h2>
-      <p>Tu nombre aparecerá junto a tu cursor y en cada píxel que pintes.</p>
-      <input id="gateName" maxlength="20" placeholder="¿Cómo te llamas?" autocomplete="nickname" required />
-      <button type="submit" class="cta">Entrar a pintar →</button>
-      <span class="mono hint"><span class="dot live"></span> <b id="gateOnline">…</b> personas pintando ahora</span>
+      <p>Tu nombre aparecerÃ¡ junto a tu cursor y en cada pÃ­xel que pintes.</p>
+      <input id="gateName" maxlength="20" placeholder="Â¿CÃ³mo te llamas?" autocomplete="nickname" required />
+      <button type="submit" class="cta">Entrar a pintar â†’</button>
+      <span class="mono hint"><span class="dot live"></span> <b id="gateOnline">â€¦</b> personas pintando ahora</span>
     </form>
   </div>
 
   <div id="toast" class="toast"></div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
