@@ -169,6 +169,60 @@ function addFeed(p) {
   while (feed.children.length > 12) feed.lastChild.remove();
 }
 
+// ---------- cursores en vivo (Realtime Broadcast) ----------
+const peers = new Map(); // id -> {el, timer}
+function showPeer({ id, x, y, color, name }) {
+  if (!id || id === clientId) return;
+  let peer = peers.get(id);
+  if (!peer) {
+    const el = document.createElement("div");
+    el.className = "peer";
+    el.innerHTML = `<svg viewBox="0 0 16 16" width="18" height="18"><path d="M1 1l5.5 14 2-6 6-2z"/></svg><span></span>`;
+    board.appendChild(el);
+    peer = { el, timer: 0 };
+    peers.set(id, peer);
+  }
+  peer.el.style.left = `${x * 100}%`;
+  peer.el.style.top = `${y * 100}%`;
+  peer.el.style.setProperty("--c", color);
+  peer.el.querySelector("span").textContent = name;
+  peer.el.classList.add("on");
+  clearTimeout(peer.timer);
+  peer.timer = setTimeout(() => peer.el.classList.remove("on"), 4000);
+}
+function removePeer(id) {
+  const peer = peers.get(id);
+  if (!peer) return;
+  clearTimeout(peer.timer);
+  peer.el.remove();
+  peers.delete(id);
+}
+
+let lastSent = 0, pending = null, sendTimer = 0;
+function sendCursor(e) {
+  const r = canvas.getBoundingClientRect();
+  pending = {
+    id: clientId,
+    x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+    y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    color: currentColor,
+    name: nameInput.value.trim() || "anon",
+  };
+  const wait = 50 - (performance.now() - lastSent);
+  if (wait <= 0) flushCursor();
+  else if (!sendTimer) sendTimer = setTimeout(flushCursor, wait);
+}
+function flushCursor() {
+  sendTimer = 0;
+  if (!pending) return;
+  lastSent = performance.now();
+  channel.send({ type: "broadcast", event: "cursor", payload: pending });
+  pending = null;
+}
+canvas.addEventListener("pointermove", sendCursor);
+canvas.addEventListener("pointerleave", () =>
+  channel.send({ type: "broadcast", event: "cursor-leave", payload: { id: clientId } }));
+
 // ---------- realtime ----------
 const channel = supabase.channel("lienzo", { config: { presence: { key: clientId } } });
 channel
@@ -182,8 +236,12 @@ channel
   .on("postgres_changes", { event: "UPDATE", schema: "public", table: "stats" }, ({ new: s }) => {
     if (s) setPlacements(s.placements);
   })
+  .on("broadcast", { event: "cursor" }, ({ payload }) => showPeer(payload))
+  .on("broadcast", { event: "cursor-leave" }, ({ payload }) => removePeer(payload.id))
   .on("presence", { event: "sync" }, () => {
-    $("online").textContent = Object.keys(channel.presenceState()).length;
+    const state = channel.presenceState();
+    $("online").textContent = Object.keys(state).length;
+    for (const id of peers.keys()) if (!state[id]) removePeer(id);
   })
   .subscribe(async (status) => {
     if (status === "SUBSCRIBED") await channel.track({ at: Date.now() });
